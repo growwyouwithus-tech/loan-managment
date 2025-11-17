@@ -1,30 +1,40 @@
 import { useState, useEffect } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { 
   LayoutDashboard, PlusCircle, FileText, CreditCard, 
-  Users, DollarSign, Bell 
+  Users, DollarSign, Bell, Home, Plus, User, Menu, X
 } from 'lucide-react'
 import Header from '../components/common/Header'
 import Sidebar from '../components/common/Sidebar'
-import ShopkeeperMobileLayout from './ShopkeeperMobileLayout'
 
 const sidebarItems = [
   { path: '/shopkeeper', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/shopkeeper/apply-loan', label: 'Apply Loan', icon: PlusCircle },
   { path: '/shopkeeper/loans', label: 'My Loans', icon: FileText },
   { path: '/shopkeeper/collect-payment', label: 'Collect Payment', icon: CreditCard },
-  { path: '/shopkeeper/customers', label: 'Customers', icon: Users },
   { path: '/shopkeeper/notifications', label: 'Notifications', icon: Bell },
+]
+
+const bottomTabs = [
+  { id: 'home', label: 'Home', icon: Home, path: '/shopkeeper' },
+  { id: 'loans', label: 'Loans', icon: FileText, path: '/shopkeeper/loans' },
+  { id: 'apply', label: 'Apply', icon: Plus, path: '/shopkeeper/apply-loan' },
+  { id: 'payment', label: 'Payment', icon: DollarSign, path: '/shopkeeper/collect-payment' },
+  { id: 'notifications', label: 'Alerts', icon: Bell, path: '/shopkeeper/notifications' },
 ]
 
 export default function ShopkeeperLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
 
   // Detect mobile view
   useEffect(() => {
     const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768)
+      const isMobileView = window.innerWidth < 768
+      setIsMobile(isMobileView)
+      // Don't close sidebar here as it prevents it from opening on mobile
     }
     
     checkMobile()
@@ -32,28 +42,16 @@ export default function ShopkeeperLayout() {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
-  // Close sidebar on mobile when route changes
+  // Close sidebar when route changes
   useEffect(() => {
     setSidebarOpen(false)
-  }, [])
+  }, [location.pathname])
 
-  // Close sidebar when clicking outside on mobile
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setSidebarOpen(false)
-      }
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
-  // Mobile view ke liye bottom tabs wala layout
-  if (isMobile) {
-    return <ShopkeeperMobileLayout />
+  const isActiveTab = (path) => {
+    return location.pathname === path || 
+           (path !== '/shopkeeper' && location.pathname.startsWith(path))
   }
 
-  // Desktop view ke liye original layout
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Mobile Sidebar Overlay */}
@@ -64,7 +62,7 @@ export default function ShopkeeperLayout() {
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar - Always rendered but positioned differently based on screen size */}
       <Sidebar 
         items={sidebarItems} 
         isOpen={sidebarOpen}
@@ -73,10 +71,34 @@ export default function ShopkeeperLayout() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden w-full">
-        <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-        <main className="flex-1 overflow-y-auto bg-background p-4 md:p-6">
+        <Header onMenuClick={() => {
+          setSidebarOpen(prev => !prev) // Toggle the sidebar state
+        }} />
+        <main className={`flex-1 overflow-y-auto bg-background p-4 md:p-6 ${isMobile ? 'pb-20' : ''}`}>
           <Outlet />
         </main>
+
+        {/* Mobile Bottom Navigation */}
+        {isMobile && (
+          <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-50">
+            <div className="flex justify-around items-center h-16">
+              {bottomTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => navigate(tab.path)}
+                  className={`flex flex-col items-center justify-center w-full h-full ${
+                    isActiveTab(tab.path) 
+                      ? 'text-blue-600 dark:text-blue-400' 
+                      : 'text-gray-500 dark:text-gray-400'
+                  }`}
+                >
+                  <tab.icon className="h-5 w-5" />
+                  <span className="text-xs mt-1">{tab.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

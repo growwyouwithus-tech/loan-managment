@@ -6,7 +6,7 @@ export default function Badge({ children, variant = 'default', className, ...pro
     secondary: 'bg-secondary text-secondary-foreground',
     destructive: 'bg-destructive text-destructive-foreground',
     outline: 'border border-input bg-background',
-    success: 'bg-green-500 text-white',
+    success: '!bg-green-500 !text-white border-green-500',
     warning: 'bg-yellow-500 text-white',
     info: 'bg-blue-500 text-white',
   }

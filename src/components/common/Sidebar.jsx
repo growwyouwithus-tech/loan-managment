@@ -1,9 +1,18 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { X } from 'lucide-react'
+import { X, LogOut } from 'lucide-react'
 import clsx from 'clsx'
+import { useAuthStore } from '../../store/authStore'
 
 export default function Sidebar({ items, isOpen, onClose }) {
+  const navigate = useNavigate()
+  const { logout } = useAuthStore()
+
+  const handleLogout = () => {
+    logout()
+    onClose()
+    navigate('/login')
+  }
   return (
     <>
       {/* Desktop Sidebar */}
@@ -25,8 +34,8 @@ export default function Sidebar({ items, isOpen, onClose }) {
                   clsx(
                     'flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors',
                     isActive
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                      ? 'bg-[white] text-gray-900'
+                      : 'text-muted-foreground hover:bg-gray-100'
                   )
                 }
               >
@@ -35,6 +44,22 @@ export default function Sidebar({ items, isOpen, onClose }) {
               </NavLink>
             </motion.div>
           ))}
+          
+          {/* Logout Button - Mobile and Desktop */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: items.length * 0.05 }}
+            className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 lg:block"
+          >
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-md text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
+            >
+              <LogOut className="h-5 w-5 flex-shrink-0" />
+              <span className="text-sm font-medium">Logout</span>
+            </button>
+          </motion.div>
         </nav>
       </aside>
 
@@ -69,8 +94,8 @@ export default function Sidebar({ items, isOpen, onClose }) {
                   clsx(
                     'flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors',
                     isActive
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                      ? 'bg-[#374151] text-white'
+                      : 'text-muted-foreground hover:bg-gray-100'
                   )
                 }
               >
@@ -79,6 +104,22 @@ export default function Sidebar({ items, isOpen, onClose }) {
               </NavLink>
             </motion.div>
           ))}
+          
+          {/* Logout Button - Mobile and Desktop */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: items.length * 0.05 }}
+            className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 lg:block"
+          >
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-md text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
+            >
+              <LogOut className="h-5 w-5 flex-shrink-0" />
+              <span className="text-sm font-medium">Logout</span>
+            </button>
+          </motion.div>
         </nav>
       </aside>
     </>

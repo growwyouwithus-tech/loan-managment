@@ -1,96 +1,120 @@
-import { useState } from 'react'
-import { Plus, Eye, CheckCircle, XCircle, Clock } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Plus, Eye, CheckCircle, XCircle, Clock, User, Calendar, CreditCard, ArrowRight, FileText, Filter, RotateCcw } from 'lucide-react'
 import { toast } from 'react-toastify'
-import Table from '../../components/ui/Table'
-import Button from '../../components/ui/Button'
-import Badge from '../../components/ui/Badge'
-import Modal from '../../components/ui/Modal'
-import { mockLoans } from '../../api/mockData'
+import loanStore from '../../store/loanStore'
 import { useNavigate } from 'react-router-dom'
 
 export default function LoanOrigination() {
   const navigate = useNavigate()
-  const [loans, setLoans] = useState(mockLoans)
+  const { loans, verifiedLoans, approveLoan, rejectLoan, setNextDueDate, getStatistics } = loanStore()
+  const [selectedLoan, setSelectedLoan] = useState(null)
+  const [showApprovalModal, setShowApprovalModal] = useState(false)
+  const [showFilters, setShowFilters] = useState(false)
+  const [filteredLoans, setFilteredLoans] = useState(verifiedLoans)
+  const [filters, setFilters] = useState({
+    clientName: '',
+    productName: '',
+    minAmount: '',
+    maxAmount: '',
+    fromDate: '',
+    toDate: ''
+  })
+  
+  const stats = getStatistics()
 
-  const columns = [
-    { accessorKey: 'id', header: 'Loan ID' },
-    { accessorKey: 'borrower', header: 'Borrower' },
-    { accessorKey: 'shopkeeper', header: 'Shopkeeper' },
-    {
-      accessorKey: 'amount',
-      header: 'Amount',
-      cell: ({ row }) => `₹${row.original.amount.toLocaleString()}`,
-    },
-    {
-      accessorKey: 'interestRate',
-      header: 'Interest',
-      cell: ({ row }) => `${row.original.interestRate}%`,
-    },
-    {
-      accessorKey: 'tenure',
-      header: 'Tenure',
-      cell: ({ row }) => `${row.original.tenure} months`,
-    },
-    {
-      accessorKey: 'status',
-      header: 'Status',
-      cell: ({ row }) => {
-        const statusColors = {
-          active: 'success',
-          overdue: 'destructive',
-          pending_approval: 'warning',
-          closed: 'default',
-        }
-        return (
-          <Badge variant={statusColors[row.original.status]}>
-            {row.original.status.replace('_', ' ')}
-          </Badge>
-        )
-      },
-    },
-    {
-      id: 'actions',
-      header: 'Actions',
-      cell: ({ row }) => (
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => navigate(`/admin/loans/${row.original.id}`)}
-          >
-            <Eye className="h-4 w-4" />
-          </Button>
-          {row.original.status === 'pending_approval' && (
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => handleApprove(row.original.id)}
-              >
-                <CheckCircle className="h-4 w-4 text-green-500" />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => handleReject(row.original.id)}
-              >
-                <XCircle className="h-4 w-4 text-red-500" />
-              </Button>
-            </>
-          )}
-        </div>
-      ),
-    },
-  ]
+  // Update filtered loans when verifiedLoans changes
+  useEffect(() => {
+    applyFilters()
+  }, [verifiedLoans, filters])
 
-  const handleApprove = (id) => {
-    setLoans(loans.map((l) => (l.id === id ? { ...l, status: 'active' } : l)))
-    toast.success('Loan approved successfully')
+  const applyFilters = () => {
+    let filtered = [...verifiedLoans]
+
+    if (filters.clientName) {
+      filtered = filtered.filter(loan => 
+        loan.clientName?.toLowerCase().includes(filters.clientName.toLowerCase())
+      )
+    }
+
+    if (filters.productName) {
+      filtered = filtered.filter(loan => 
+        loan.productName?.toLowerCase().includes(filters.productName.toLowerCase())
+      )
+    }
+
+    if (filters.minAmount) {
+      filtered = filtered.filter(loan => 
+        loan.loanAmount >= parseFloat(filters.minAmount)
+      )
+    }
+
+    if (filters.maxAmount) {
+      filtered = filtered.filter(loan => 
+        loan.loanAmount <= parseFloat(filters.maxAmount)
+      )
+    }
+
+    if (filters.fromDate) {
+      filtered = filtered.filter(loan => 
+        new Date(loan.appliedDate) >= new Date(filters.fromDate)
+      )
+    }
+
+    if (filters.toDate) {
+      filtered = filtered.filter(loan => 
+        new Date(loan.appliedDate) <= new Date(filters.toDate)
+      )
+    }
+
+    setFilteredLoans(filtered)
   }
 
-  const handleReject = (id) => {
-    setLoans(loans.map((l) => (l.id === id ? { ...l, status: 'rejected' } : l)))
-    toast.error('Loan rejected')
+  const handleFilterChange = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }))
+  }
+
+  const resetFilters = () => {
+    setFilters({
+      clientName: '',
+      productName: '',
+      minAmount: '',
+      maxAmount: '',
+      fromDate: '',
+      toDate: ''
+    })
+    setFilteredLoans(verifiedLoans)
+  }
+
+  const handleApproveLoan = async (loanId) => {
+    const success = await approveLoan(loanId)
+    if (success) {
+      // Set next due date to 30 days from now
+      const nextDueDate = new Date()
+      nextDueDate.setDate(nextDueDate.getDate() + 30)
+      await setNextDueDate(loanId, nextDueDate.toISOString().split('T')[0])
+      
+      toast.success('Loan approved successfully and moved to collections!')
+      setShowApprovalModal(false)
+      setSelectedLoan(null)
+    } else {
+      toast.error('Failed to approve loan')
+    }
+  }
+
+  const handleRejectLoan = async (loanId, reason) => {
+    const success = await rejectLoan(loanId, reason)
+    if (success) {
+      toast.success('Loan rejected successfully')
+      setShowApprovalModal(false)
+      setSelectedLoan(null)
+    } else {
+      toast.error('Failed to reject loan')
+    }
+  }
+
+  const openApprovalModal = (loan) => {
+    setSelectedLoan(loan)
+    setShowApprovalModal(true)
   }
 
   return (
@@ -98,63 +122,298 @@ export default function LoanOrigination() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Loan Origination</h1>
-          <p className="text-muted-foreground">Manage loan applications and approvals</p>
+          <p className="text-gray-600">Manage verified loan applications for final approval</p>
         </div>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          New Loan Application
-        </Button>
+        <button
+          onClick={() => setShowFilters(!showFilters)}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          <Filter className="h-4 w-4" />
+          {showFilters ? 'Hide Filters' : 'Show Filters'}
+        </button>
       </div>
+
+      {/* Filter Section */}
+      {showFilters && (
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Filter Loans</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Client Name</label>
+              <input
+                type="text"
+                value={filters.clientName}
+                onChange={(e) => handleFilterChange('clientName', e.target.value)}
+                placeholder="Search by client name"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Product Name</label>
+              <input
+                type="text"
+                value={filters.productName}
+                onChange={(e) => handleFilterChange('productName', e.target.value)}
+                placeholder="Search by product"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Min Amount</label>
+              <input
+                type="number"
+                value={filters.minAmount}
+                onChange={(e) => handleFilterChange('minAmount', e.target.value)}
+                placeholder="Minimum loan amount"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Max Amount</label>
+              <input
+                type="number"
+                value={filters.maxAmount}
+                onChange={(e) => handleFilterChange('maxAmount', e.target.value)}
+                placeholder="Maximum loan amount"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">From Date</label>
+              <input
+                type="date"
+                value={filters.fromDate}
+                onChange={(e) => handleFilterChange('fromDate', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">To Date</label>
+              <input
+                type="date"
+                value={filters.toDate}
+                onChange={(e) => handleFilterChange('toDate', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end mt-4">
+            <button
+              onClick={resetFilters}
+              className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 transition-colors"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset Filters
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Status Summary */}
       <div className="grid grid-cols-4 gap-4">
-        <div className="p-4 border rounded-lg">
+        <div className="p-4 bg-white border rounded-lg shadow-sm">
           <div className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-yellow-500" />
+            <Clock className="h-5 w-5 text-blue-500" />
             <div>
-              <p className="text-sm text-muted-foreground">Pending</p>
-              <p className="text-2xl font-bold">
-                {loans.filter((l) => l.status === 'pending_approval').length}
-              </p>
+              <p className="text-sm text-gray-500">Verified Loans</p>
+              <p className="text-2xl font-bold text-blue-600">{stats.verifiedLoans}</p>
             </div>
           </div>
         </div>
-        <div className="p-4 border rounded-lg">
+        <div className="p-4 bg-white border rounded-lg shadow-sm">
           <div className="flex items-center gap-2">
-            <CheckCircle className="h-5 w-5 text-green-500" />
+            <CheckCircle className="h-5 w-5 !text-green-500" />
             <div>
-              <p className="text-sm text-muted-foreground">Active</p>
-              <p className="text-2xl font-bold">
-                {loans.filter((l) => l.status === 'active').length}
-              </p>
+              <p className="text-sm text-gray-500">Approved</p>
+              <p className="text-2xl font-bold !text-green-600">{stats.approvedLoans}</p>
             </div>
           </div>
         </div>
-        <div className="p-4 border rounded-lg">
+        <div className="p-4 bg-white border rounded-lg shadow-sm">
+          <div className="flex items-center gap-2">
+            <CheckCircle className="h-5 w-5 text-purple-500" />
+            <div>
+              <p className="text-sm text-gray-500">Active</p>
+              <p className="text-2xl font-bold text-purple-600">{stats.activeLoans}</p>
+            </div>
+          </div>
+        </div>
+        <div className="p-4 bg-white border rounded-lg shadow-sm">
           <div className="flex items-center gap-2">
             <XCircle className="h-5 w-5 text-red-500" />
             <div>
-              <p className="text-sm text-muted-foreground">Overdue</p>
-              <p className="text-2xl font-bold">
-                {loans.filter((l) => l.status === 'overdue').length}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="p-4 border rounded-lg">
-          <div className="flex items-center gap-2">
-            <CheckCircle className="h-5 w-5 text-blue-500" />
-            <div>
-              <p className="text-sm text-muted-foreground">Closed</p>
-              <p className="text-2xl font-bold">
-                {loans.filter((l) => l.status === 'closed').length}
-              </p>
+              <p className="text-sm text-gray-500">Overdue</p>
+              <p className="text-2xl font-bold text-red-600">{stats.overdueLoans}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <Table columns={columns} data={loans} searchPlaceholder="Search loans..." />
+      {/* Verified Loans Table */}
+      <div className="bg-white shadow overflow-hidden sm:rounded-lg">
+        <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
+          <h3 className="text-lg leading-6 font-medium text-gray-900">Verified Loans Awaiting Approval</h3>
+          <p className="mt-1 max-w-2xl text-sm text-gray-500">Review and approve verified loan applications</p>
+        </div>
+        
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Loan Details</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Borrower</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Financial</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">KYC Status</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {filteredLoans.length > 0 ? (
+                filteredLoans.map((loan) => (
+                  <tr key={loan.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">{loan.loanId}</div>
+                      <div className="text-sm text-gray-500">Applied: {loan.appliedDate}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0 h-8 w-8">
+                          <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
+                            <User className="h-4 w-4 text-blue-600" />
+                          </div>
+                        </div>
+                        <div className="ml-3">
+                          <div className="text-sm font-medium text-gray-900">{loan.clientName}</div>
+                          <div className="text-sm text-gray-500">{loan.clientMobile}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">{loan.productName}</div>
+                      <div className="text-sm text-gray-500">₹{loan.price?.toLocaleString()}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">₹{loan.loanAmount?.toLocaleString()}</div>
+                      <div className="text-sm text-gray-500">{loan.tenure} months @ 3.5%</div>
+                      <div className="text-sm text-gray-500">EMI: ₹{loan.emiAmount?.toLocaleString()}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        loan.kycStatus === 'verified' ? '!bg-green-100 !text-green-800' :
+                        loan.kycStatus === 'rejected' ? 'bg-red-100 text-red-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {loan.kycStatus || 'pending'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                      <button
+                        onClick={() => openApprovalModal(loan)}
+                        className="text-blue-600 hover:text-blue-900"
+                        title="Review & Approve"
+                      >
+                        <Eye className="h-5 w-5" />
+                      </button>
+                      <button
+                        onClick={() => handleApproveLoan(loan.id)}
+                        className="!text-green-600 hover:!text-green-900"
+                        title="Quick Approve"
+                      >
+                        <CheckCircle className="h-5 w-5" />
+                      </button>
+                      <button
+                        onClick={() => handleRejectLoan(loan.id, 'Rejected by origination')}
+                        className="text-red-600 hover:text-red-900"
+                        title="Reject"
+                      >
+                        <XCircle className="h-5 w-5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="6" className="px-6 py-4 text-center text-sm text-gray-500">
+                    No verified loans awaiting approval.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Approval Modal */}
+      {showApprovalModal && selectedLoan && (
+        <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="px-6 py-4 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-medium text-gray-900">Loan Approval Review</h3>
+                <button
+                  onClick={() => setShowApprovalModal(false)}
+                  className="text-gray-400 hover:text-gray-500"
+                >
+                  <XCircle className="h-6 w-6" />
+                </button>
+              </div>
+            </div>
+            
+            <div className="px-6 py-4">
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-gray-500">Loan ID</p>
+                    <p className="font-medium">{selectedLoan.loanId}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Borrower</p>
+                    <p className="font-medium">{selectedLoan.clientName}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Product</p>
+                    <p className="font-medium">{selectedLoan.productName}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Loan Amount</p>
+                    <p className="font-medium">₹{selectedLoan.loanAmount?.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">EMI Amount</p>
+                    <p className="font-medium">₹{selectedLoan.emiAmount?.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Tenure</p>
+                    <p className="font-medium">{selectedLoan.tenure} months</p>
+                  </div>
+                </div>
+                
+                <div className="flex justify-end space-x-3 pt-4 border-t">
+                  <button
+                    onClick={() => setShowApprovalModal(false)}
+                    className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => handleRejectLoan(selectedLoan.id, 'Rejected after review')}
+                    className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700"
+                  >
+                    Reject
+                  </button>
+                  <button
+                    onClick={() => handleApproveLoan(selectedLoan.id)}
+                    className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white !bg-green-500 !hover:bg-green-600"
+                  >
+                    Approve & Send to Collections
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

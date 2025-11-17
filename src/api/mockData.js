@@ -148,16 +148,19 @@ export const mockRepayments = [
 ]
 
 export const mockDashboardStats = {
-  totalLoans: 156,
-  activeLoans: 89,
-  totalDisbursed: 15600000,
-  totalCollected: 12400000,
-  overdueAmount: 450000,
-  npaPercentage: 2.8,
+  totalLoans: 1250,
+  activeLoans: 420,
+  totalDisbursed: 25000000,
+  totalCollected: 18500000,
+  overdueAmount: 1250000,
+  npaPercentage: 4.2,
   todayDisbursements: 5,
   todayCollections: 12,
-  pendingApprovals: 8,
-  kycPending: 15,
+  pendingApprovals: 24,
+  kycPending: 18,
+  monthlyEmiCollection: 2500000,
+  pendingEmis: 156,
+  collectedEmis: 342
 }
 
 export const mockChartData = {

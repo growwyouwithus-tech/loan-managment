@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { 
   LayoutDashboard, Users, Store, UserCheck, FileText, Shield, 
-  CreditCard, AlertCircle, Bell, BookOpen, FileBarChart, 
-  Activity, Headphones, Settings 
+  CreditCard, AlertCircle, Bell, FileBarChart, 
+  Activity, DollarSign, Settings 
 } from 'lucide-react'
 import Header from '../components/common/Header'
 import Sidebar from '../components/common/Sidebar'
@@ -14,14 +14,13 @@ const sidebarItems = [
   { path: '/admin/shopkeepers', label: 'Shopkeepers', icon: Store },
   { path: '/admin/borrowers', label: 'Borrowers', icon: UserCheck },
   { path: '/admin/loans', label: 'Loans', icon: FileText },
+  { path: '/admin/verified-loans', label: 'Verified Loans', icon: UserCheck },
   { path: '/admin/kyc', label: 'KYC Verification', icon: Shield },
   { path: '/admin/repayments', label: 'Repayments', icon: CreditCard },
   { path: '/admin/penalties', label: 'Penalties', icon: AlertCircle },
   { path: '/admin/notifications', label: 'Notifications', icon: Bell },
-  { path: '/admin/accounting', label: 'Accounting', icon: BookOpen },
   { path: '/admin/reports', label: 'Reports', icon: FileBarChart },
-  { path: '/admin/audit-logs', label: 'Audit Logs', icon: Activity },
-  { path: '/admin/support', label: 'Support', icon: Headphones },
+  { path: '/admin/emi-management', label: 'EMI Management', icon: DollarSign },
   { path: '/admin/configuration', label: 'Configuration', icon: Settings },
 ]
 

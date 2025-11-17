@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { DollarSign, FileText, Users, TrendingUp, Clock, CheckCircle } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { DollarSign, FileText, Users, TrendingUp, Clock, CheckCircle, CalendarCheck, Clock3, CheckCircle2 } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import StatCard from '../../components/common/StatCard'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card'
@@ -13,6 +14,9 @@ const mockData = {
   availableCredit: 320000,
   commission: 12500,
   customers: 42,
+  monthlyEmiCollection: 125,
+  pendingEmis: 28,
+  collectedEmis: 97,
 }
 
 const collectionData = [
@@ -32,40 +36,24 @@ const recentLoans = [
 ]
 
 export default function ShopkeeperDashboard() {
+  const navigate = useNavigate()
   return (
     <div className="space-y-4 md:space-y-6">
       {/* Header - Mobile Optimized */}
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+        <h1 className="text-2xl md:text-3xl font-bold text-[#25D366]">
           Dashboard
         </h1>
         <p className="text-sm md:text-base text-muted-foreground mt-1">Welcome back! Here's your overview</p>
       </div>
 
-      {/* Quick Actions - Mobile First */}
-      <div className="grid grid-cols-2 gap-3 md:hidden">
-        <Button className="h-14 text-sm font-semibold shadow-lg">
-          Apply Loan
-        </Button>
-        <Button variant="outline" className="h-14 text-sm font-semibold">
-          Collect Payment
-        </Button>
-      </div>
-
-      {/* Desktop Quick Actions */}
-      <div className="hidden md:flex gap-2">
-        <Button>Apply for Loan</Button>
-        <Button variant="outline">Collect Payment</Button>
-      </div>
-
+      
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <StatCard
           title="Total Loans"
           value={mockData.totalLoans}
           icon={FileText}
-          trend="up"
-          trendValue="+3"
           color="blue"
         />
         <StatCard
@@ -76,24 +64,20 @@ export default function ShopkeeperDashboard() {
         />
         <StatCard
           title="Today's Collections"
-          value={`₹${(mockData.todayCollections / 1000).toFixed(0)}K`}
+          value={mockData.todayCollections.toLocaleString()}
           icon={DollarSign}
-          trend="up"
-          trendValue="+12%"
           color="purple"
         />
         <StatCard
           title="Available Credit"
-          value={`₹${(mockData.availableCredit / 1000).toFixed(0)}K`}
+          value={mockData.availableCredit.toLocaleString()}
           icon={TrendingUp}
           color="orange"
         />
         <StatCard
           title="Commission Earned"
-          value={`₹${(mockData.commission / 1000).toFixed(1)}K`}
+          value={mockData.commission.toLocaleString()}
           icon={DollarSign}
-          trend="up"
-          trendValue="+8%"
           color="green"
         />
         <StatCard
@@ -101,6 +85,28 @@ export default function ShopkeeperDashboard() {
           value={mockData.customers}
           icon={Users}
           color="blue"
+        />
+      </div>
+
+      {/* EMI Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <StatCard
+          title="Monthly EMI Collection"
+          value={mockData.monthlyEmiCollection.toLocaleString()}
+          icon={CalendarCheck}
+          color="indigo"
+        />
+        <StatCard
+          title="Pending EMIs"
+          value={mockData.pendingEmis}
+          icon={Clock3}
+          color="red"
+        />
+        <StatCard
+          title="Collected EMIs"
+          value={mockData.collectedEmis}
+          icon={CheckCircle2}
+          color="emerald"
         />
       </div>
 
@@ -179,40 +185,6 @@ export default function ShopkeeperDashboard() {
           </Card>
         </motion.div>
       </div>
-
-      {/* Quick Actions */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-      >
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>Frequently used actions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Button variant="outline" className="h-20 flex-col">
-                <FileText className="h-6 w-6 mb-2" />
-                New Loan
-              </Button>
-              <Button variant="outline" className="h-20 flex-col">
-                <DollarSign className="h-6 w-6 mb-2" />
-                Collect Payment
-              </Button>
-              <Button variant="outline" className="h-20 flex-col">
-                <Users className="h-6 w-6 mb-2" />
-                Add Customer
-              </Button>
-              <Button variant="outline" className="h-20 flex-col">
-                <Clock className="h-6 w-6 mb-2" />
-                View Due Today
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
     </div>
   )
 }

@@ -11,7 +11,7 @@ export default function Configuration() {
         <p className="text-muted-foreground">System settings and master data</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-1 gap-6 max-w-md">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -23,33 +23,11 @@ export default function Configuration() {
             <div className="space-y-3">
               <div>
                 <label className="text-sm font-medium">Default Interest Rate (%)</label>
-                <Input type="number" defaultValue="12" />
+                <Input type="number" defaultValue="3.5" step="0.1" />
               </div>
               <div>
-                <label className="text-sm font-medium">Max Loan Amount</label>
-                <Input type="number" defaultValue="500000" />
-              </div>
-              <Button className="w-full">Save Changes</Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Settings className="h-5 w-5" />
-              Penalty Rules
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div>
-                <label className="text-sm font-medium">Grace Period (days)</label>
-                <Input type="number" defaultValue="3" />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Late Fee (%)</label>
-                <Input type="number" defaultValue="2" />
+                <label className="text-sm font-medium">Minimum Loan Amount</label>
+                <Input type="number" defaultValue="20000" />
               </div>
               <Button className="w-full">Save Changes</Button>
             </div>

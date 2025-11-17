@@ -19,6 +19,7 @@ const loginSchema = z.object({
 export default function LoginPage() {
   const navigate = useNavigate()
   const login = useAuthStore((state) => state.login)
+  const logout = useAuthStore((state) => state.logout)
   const [loading, setLoading] = useState(false)
 
   const {
@@ -28,49 +29,35 @@ export default function LoginPage() {
   } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: 'admin@lms.com',
-      password: 'admin123',
+      email: 'admin360@loan.com',
+      password: 'admin360',
     },
   })
 
   const onSubmit = async (data) => {
     setLoading(true)
     try {
-      // Mock login - replace with actual API call
-      const mockResponse = {
-        success: true,
-        user: {
-          id: 1,
-          name: 'Admin User',
-          email: data.email,
-          role: data.email.includes('shopkeeper') ? 'shopkeeper' : 'admin',
-        },
-      }
+      const result = await login(data)
 
-      if (mockResponse.success) {
-        // Simulate API delay
-        await new Promise((resolve) => setTimeout(resolve, 1000))
-        
-        // Set auth state
-        useAuthStore.setState({
-          user: mockResponse.user,
-          accessToken: 'mock-access-token',
-          refreshToken: 'mock-refresh-token',
-          isAuthenticated: true,
-        })
-
+      if (result?.success) {
         toast.success('Login successful!')
-        
-        // Navigate based on role
-        if (mockResponse.user.role === 'shopkeeper') {
+
+        const role = result.user?.role
+        if (role === 'shopkeeper') {
           navigate('/shopkeeper')
+        } else if (role === 'verifier') {
+          navigate('/verifier')
+        } else if (role === 'collections') {
+          navigate('/collections')
         } else {
           navigate('/admin')
         }
       } else {
-        toast.error('Invalid credentials')
+        toast.error(result?.error || 'Invalid credentials')
       }
     } catch (error) {
+      console.error(error)
+      logout()
       toast.error('Login failed. Please try again.')
     } finally {
       setLoading(false)
@@ -130,14 +117,19 @@ export default function LoginPage() {
                 )}
               </div>
 
-              <Button type="submit" className="w-full" loading={loading}>
+              <Button 
+                type="submit" 
+                variant="success"
+                className="w-full"
+                loading={loading}
+              >
                 Sign In
               </Button>
             </form>
 
             <div className="mt-6 space-y-2 text-sm text-muted-foreground">
-              <p className="font-semibold">Demo Credentials:</p>
-              <p>Admin: admin@lms.com / admin123</p>
+              <p className="font-semibold">Default Credentials:</p>
+              <p>Admin: admin360@loan.com / admin360</p>
               <p>Shopkeeper: shopkeeper@lms.com / shop123</p>
             </div>
           </CardContent>
